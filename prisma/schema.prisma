@@ -1,0 +1,35 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  password  String   // Hashed password
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  notes     Note[]
+}
+
+model Note {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  title         String
+  content       String    // Note content (encrypted or raw)
+  expiryDate    DateTime? // Optional expiry date/time
+  shareType     String    // "one-time" or "time-based"
+  accessType    String    // "public" or "password"
+  passwordHash  String?   // Hashed share password (if accessType == "password")
+  rawPassword   String?   // Store cleartext key/password briefly for showing to owner
+  shareToken    String    @unique // Unique secure token generated on creation
+  isRevoked     Boolean   @default(false)
+  viewCount     Int       @default(0)
+  ownerId       String    @db.ObjectId
+  owner         User      @relation(fields: [ownerId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
